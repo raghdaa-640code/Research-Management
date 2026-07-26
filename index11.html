@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة باحث - إدارة الأبحاث الأكاديمية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@200;400;600;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: { extend: { fontFamily: { kufi: ['Noto Kufi Arabic', 'sans-serif'] } } }
+        }
+    </script>
+    <style>
+        :root {
+            --bg: #060b18;
+            --bg2: #0c1325;
+            --card: #111b33;
+            --card2: #162040;
+            --border: #1e2d50;
+            --border2: #2a3d66;
+            --accent: #00d4aa;
+            --accent2: #00f0c0;
+            --accent-dim: rgba(0,212,170,0.1);
+            --accent-glow: rgba(0,212,170,0.2);
+            --gold: #f5b731;
+            --gold-dim: rgba(245,183,49,0.12);
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --fg: #eef2f7;
+            --fg2: #cbd5e1;
+            --muted: #64748b;
+        }
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Noto Kufi Arabic',sans-serif; background:var(--bg); color:var(--fg); min-height:100vh; overflow-x:hidden; }
+
+        /* === خلفية === */
+        .bg-atmosphere {
+            position:fixed; inset:0; z-index:0; pointer-events:none;
+            background:
+                radial-gradient(ellipse 700px 500px at 15% 20%, rgba(0,212,170,0.04), transparent),
+                radial-gradient(ellipse 500px 600px at 85% 75%, rgba(245,183,49,0.03), transparent),
+                radial-gradient(ellipse 300px 300px at 50% 50%, rgba(59,130,246,0.02), transparent);
+        }
+        .bg-atmosphere::after {
+            content:''; position:absolute; inset:0;
+            background-image:
+                linear-gradient(rgba(255,255,255,.012) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,.012) 1px, transparent 1px);
+            background-size:80px 80px;
+        }
+
+        /* === سكرولبار === */
+        ::-webkit-scrollbar { width:5px; }
+        ::-webkit-scrollbar-track { background:var(--bg2); }
+        ::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+        ::-webkit-scrollbar-thumb:hover { background:var(--accent); }
+
+        /* === الشريط الجانبي === */
+        .sidebar {
+            position:fixed; top:0; right:0; width:260px; height:100vh;
+            background:var(--bg2); border-left:1px solid var(--border);
+            z-index:50; transition:transform .3s ease; display:flex; flex-direction:column;
+        }
+        .sidebar-overlay {
+            position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:45;
+            display:none;
+        }
+        @media(max-width:1024px) {
+            .sidebar { transform:translateX(100%); }
+            .sidebar.open { transform:translateX(0); }
+            .sidebar-overlay.show { display:block; }
+        }
+        .nav-item {
+            display:flex; align-items:center; gap:12px; padding:11px 18px;
+            margin:2px 10px; border-radius:10px; color:var(--muted);
+            cursor:pointer; transition:all .2s; font-size:13.5px; font-weight:600;
+            position:relative;
+        }
+        .nav-item:hover { background:var(--accent-dim); color:var(--fg2); }
+        .nav-item.active {
+            background:var(--accent-dim); color:var(--accent);
+        }
+        .nav-item.active::before {
+            content:''; position:absolute; right:0; top:50%; transform:translateY(-50%);
+            width:3px; height:60%; border-radius:4px; background:var(--accent);
+        }
+        .nav-item i { width:20px; text-align:center; font-size:15px; }
+
+        /* === محتوى رئيسي === */
+        .main { margin-right:260px; min-height:100vh; position:relative; z-index:1; }
+        @media(max-width:1024px) { .main { margin-right:0; } }
+
+        /* === بطاقة حملة === */
+        .campaign-card {
+            background:var(--card); border:1px solid var(--border); border-radius:16px;
+            overflow:hidden; transition:all .35s; cursor:pointer; position:relative;
+        }
+        .campaign-card:hover {
+            transform:translateY(-5px); border-color:var(--accent);
+            box-shadow:0 16px 50px rgba(0,212,170,.1);
+        }
+        .campaign-card:hover .card-overlay { opacity:1; }
+        .card-img-wrap {
+            width:100%; height:210px; position:relative; overflow:hidden;
+            background:linear-gradient(135deg, var(--bg2), var(--card2));
+        }
+        .card-img-wrap img {
+            width:100%; height:100%; object-fit:cover; display:block;
+            transition:transform .5s;
+        }
+        .campaign-card:hover .card-img-wrap img { transform:scale(1.05); }
+        .card-img-placeholder {
+            width:100%; height:100%; display:flex; flex-direction:column;
+            align-items:center; justify-content:center; color:var(--border2);
+        }
+        .card-overlay {
+            position:absolute; inset:0; background:linear-gradient(to top, rgba(6,11,24,.9) 0%, transparent 60%);
+            opacity:0; transition:opacity .35s; display:flex; align-items:flex-end;
+            padding:16px;
+        }
+
+        /* === شارات === */
+        .badge {
+            display:inline-flex; align-items:center; gap:5px;
+            padding:3px 12px; border-radius:20px; font-size:11px; font-weight:700;
+        }
+        .badge-active { background:rgba(0,212,170,.12); color:var(--accent); }
+        .badge-draft { background:var(--gold-dim); color:var(--gold); }
+        .badge-completed { background:rgba(59,130,246,.12); color:var(--info); }
+        .badge-cancelled { background:rgba(239,68,68,.12); color:var(--danger); }
+        .badge .dot { width:6px; height:6px; border-radius:50%; background:currentColor; }
+
+        /* === مودال === */
+        .modal-bg {
+            position:fixed; inset:0; background:rgba(0,0,0,.7); backdrop-filter:blur(8px);
+            z-index:100; display:flex; align-items:center; justify-content:center;
+            opacity:0; pointer-events:none; transition:opacity .3s;
+        }
+        .modal-bg.show { opacity:1; pointer-events:all; }
+        .modal-panel {
+            background:var(--bg2); border:1px solid var(--border); border-radius:20px;
+            width:95%; max-width:700px; max-height:90vh; overflow-y:auto;
+            transform:translateY(25px) scale(.98); transition:transform .35s;
+        }
+        .modal-bg.show .modal-panel { transform:translateY(0) scale(1); }
+
+        /* === حقول === */
+        .field {
+            width:100%; padding:11px 14px; border-radius:10px;
+            background:var(--card); border:1px solid var(--border);
+            color:var(--fg); font-family:inherit; font-size:13.5px;
+            transition:border-color .25s, box-shadow .25s; outline:none;
+        }
+        .field:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-dim); }
+        .field::placeholder { color:var(--muted); }
+        textarea.field { resize:vertical; min-height:90px; }
+        select.field { cursor:pointer; appearance:none;
+            background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2364748b' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+            background-repeat:no-repeat; background-position:left 14px center;
+        }
+        label.label { display:block; font-size:13px; font-weight:700; margin-bottom:6px; color:var(--fg2); }
+
+        /* === رفع الصورة === */
+        .upload-zone {
+            border:2px dashed var(--border); border-radius:14px;
+            min-height:180px; display:flex; align-items:center; justify-content:center;
+            cursor:pointer; transition:all .3s; position:relative; overflow:hidden;
+        }
+        .upload-zone:hover { border-color:var(--accent); background:var(--accent-dim); }
+        .upload-zone.has-image { border-style:solid; border-color:var(--accent); padding:0; }
+        .upload-zone.has-image:hover { border-color:var(--accent2); }
+        .upload-zone img.preview {
+            width:100%; height:220px; object-fit:cover; border-radius:12px; display:block;
+        }
+        .upload-zone .remove-btn {
+            position:absolute; top:10px; left:10px; width:32px; height:32px;
+            border-radius:50%; background:var(--danger); color:#fff; border:none;
+            cursor:pointer; display:flex; align-items:center; justify-content:center;
+            font-size:13px; transition:transform .2s; z-index:5;
+        }
+        .upload-zone .remove-btn:hover { transform:scale(1.15); }
+        .upload-placeholder { text-align:center; padding:30px; }
+        .upload-placeholder i { font-size:36px; color:var(--border2); margin-bottom:10px; }
+        .upload-placeholder p { font-size:13px; color:var(--muted); }
+        .upload-placeholder span { font-size:10px; color:var(--border2); }
+
+        /* === أزرار === */
+        .btn {
+            display:inline-flex; align-items:center; gap:8px;
+            padding:10px 20px; border-radius:10px; border:none;
+            font-family:inherit; font-size:13px; font-weight:700;
+            cursor:pointer; transition:all .25s; white-space:nowrap;
+        }
+        .btn:active { transform:scale(.97); }
+        .btn-accent { background:var(--accent); color:var(--bg); }
+        .btn-accent:hover { background:var(--accent2); box-shadow:0 4px 20px var(--accent-glow); }
+        .btn-outline { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+        .btn-outline:hover { background:var(--accent-dim); }
+        .btn-danger { background:var(--danger); color:#fff; }
+        .btn-danger:hover { background:#dc2626; }
+        .btn-ghost { background:transparent; color:var(--muted); border:1px solid var(--border); }
+        .btn-ghost:hover { background:var(--card); color:var(--fg); }
+        .btn-gold { background:var(--gold); color:var(--bg); }
+        .btn-gold:hover { background:#e6a82a; }
+        .btn-sm { padding:7px 14px; font-size:12px; border-radius:8px; }
+
+        /* === تنبيهات === */
+        .toast-wrap { position:fixed; top:20px; left:20px; z-index:300; display:flex; flex-direction:column; gap:10px; }
+        .toast {
+            padding:13px 20px; border-radius:12px; font-size:13px; font-weight:700;
+            color:#fff; display:flex; align-items:center; gap:10px;
+            box-shadow:0 8px 30px rgba(0,0,0,.4);
+            animation:toastSlide .35s ease, toastFade .35s 2.6s ease forwards;
+        }
+        .toast-success { background:#059669; }
+        .toast-error { background:var(--danger); }
+        .toast-info { background:#2563eb; }
+        @keyframes toastSlide { from{opacity:0;transform:translateX(-30px)} to{opacity:1;transform:translateX(0)} }
+        @keyframes toastFade { to{opacity:0;transform:translateX(-30px)} }
+
+        /* === إحصائيات === */
+        .stat-box {
+            background:var(--card); border:1px solid var(--border); border-radius:14px;
+            padding:20px; transition:all .3s; position:relative; overflow:hidden;
+        }
+        .stat-box:hover { border-color:var(--accent); transform:translateY(-3px); }
+        .stat-box::after {
+            content:''; position:absolute; top:0; right:0; width:80px; height:80px;
+            border-radius:50%; filter:blur(40px); opacity:.15;
+        }
+        .stat-box.s-accent::after { background:var(--accent); }
+        .stat-box.s-gold::after { background:var(--gold); }
+        .stat-box.s-info::after { background:var(--info); }
+        .stat-box.s-danger::after { background:var(--danger); }
+
+        /* === جدول === */
+        .tbl { width:100%; border-collapse:separate; border-spacing:0; }
+        .tbl th {
+            padding:12px 16px; text-align:right; font-size:11px; color:var(--muted);
+            font-weight:700; border-bottom:1px solid var(--border); text-transform:uppercase;
+            letter-spacing:.5px;
+        }
+        .tbl td { padding:13px 16px; border-bottom:1px solid var(--border); font-size:13px; }
+        .tbl tbody tr { transition:background .2s; }
+        .tbl tbody tr:hover td { background:var(--accent-dim); }
+
+        /* === تفاصيل حملة === */
+        .detail-banner {
+            width:100%; height:340px; border-radius:16px; overflow:hidden;
+            position:relative; background:linear-gradient(135deg, var(--card), var(--bg2));
+        }
+        .detail-banner img { width:100%; height:100%; object-fit:cover; display:block; }
+        .detail-banner .banner-overlay {
+            position:absolute; inset:0;
+            background:linear-gradient(to top, var(--bg) 0%, rgba(6,11,24,.6) 40%, transparent 70%);
+        }
+
+        /* === حركات === */
+        .fade-up { animation:fadeUp .5s ease both; }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+        .stagger-1 { animation-delay:.05s; }
+        .stagger-2 { animation-delay:.1s; }
+        .stagger-3 { animation-delay:.15s; }
+        .stagger-4 { animation-delay:.2s; }
+
+        /* === شريط تقدم === */
+        .progress-bar { height:6px; border-radius:3px; background:var(--border); overflow:hidden; }
+        .progress-fill { height:100%; border-radius:3px; transition:width .6s ease; }
+
+        /* === بحث === */
+        .search-box {
+            position:relative;
+        }
+        .search-box input {
+            padding-right:38px;
+        }
+        .search-box i {
+            position:absolute; right:13px; top:50%; transform:translateY(-50%);
+            color:var(--muted); font-size:14px;
+        }
+
+        /* === تأثير حبة ضوء === */
+        .glow-dot {
+            width:8px; height:8px; border-radius:50%; background:var(--accent);
+            box-shadow:0 0 10px var(--accent), 0 0 20px var(--accent-glow);
+            animation:glowPulse 2s ease-in-out infinite;
+        }
+        @keyframes glowPulse {
+            0%,100%{ box-shadow:0 0 10px var(--accent), 0 0 20px var(--accent-glow); }
+            50%{ box-shadow:0 0 15px var(--accent), 0 0 35px var(--accent-glow); }
+        }
+
+        /* === تأثير عائم === */
+        .float-anim { animation:floatY 6s ease-in-out infinite; }
+        @keyframes floatY { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration:0.01ms !important; transition-duration:0.01ms !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-atmosphere"></div>
+    <div class="toast-wrap" id="toastWrap"></div>
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+    <!-- الشريط الجانبي -->
+    <aside class="sidebar" id="sidebar">
+        <div class="p-5 border-b" style="border-color:var(--border)">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:var(--accent-dim); color:var(--accent);">
+                    <i class="fas fa-atom text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-sm font-black tracking-tight" style="color:var(--accent);">باحث</h1>
+                    <p class="text-[10px]" style="color:var(--muted);">إدارة الأبحاث الأكاديمية</p>
+                </div>
+            </div>
+        </div>
+        <nav class="flex-1 py-3 overflow-y-auto">
+            <div class="px-5 mb-2 text-[10px] font-black tracking-widest" style="color:var(--border2);">الرئيسية</div>
+            <div class="nav-item active" data-page="dashboard" onclick="goPage('dashboard')">
+                <i class="fas fa-chart-pie"></i> لوحة التحكم
+            </div>
+            <div class="nav-item" data-page="campaigns" onclick="goPage('campaigns')">
+                <i class="fas fa-bullhorn"></i> الحملات البحثية
+            </div>
+            <div class="nav-item" data-page="researches" onclick="goPage('researches')">
+                <i class="fas fa-microscope"></i> الأبحاث
+            </div>
+            <div class="px-5 mt-4 mb-2 text-[10px] font-black tracking-widest" style="color:var(--border2);">النظام</div>
+            <div class="nav-item" data-page="team" onclick="goPage('team')">
+                <i class="fas fa-user-graduate"></i> فريق الباحثين
+            </div>
+            <div class="nav-item" data-page="settings" onclick="goPage('settings')">
+                <i class="fas fa-sliders-h"></i> الإعدادات
+            </div>
+        </nav>
+        <div class="p-4 border-t" style="border-color:var(--border)">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-black" style="background:var(--accent); color:var(--bg);">أ.ب</div>
+                <div>
+                    <div class="text-xs font-bold">رغداء محمد</div>
+                    <div class="text-[10px]" style="color:var(--muted);">مدير النظام</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- المحتوى -->
+    <div class="main" id="mainArea">
+        <header class="sticky top-0 z-30 px-5 lg:px-8 py-4 flex items-center justify-between" style="background:rgba(6,11,24,.88); backdrop-filter:blur(14px); border-bottom:1px solid var(--border);">
+            <div class="flex items-center gap-3">
+                <button onclick="openSidebar()" class="lg:hidden w-9 h-9 rounded-lg flex items-center justify-center" style="background:var(--card); border:1px solid var(--border); color:var(--fg);">
+                    <i class="fas fa-bars text-sm"></i>
+                </button>
+                <div>
+                    <h2 class="text-base font-black" id="headerTitle">لوحة التحكم</h2>
+                    <p class="text-[11px]" style="color:var(--muted);" id="headerSub">نظرة عامة على النظام</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button class="btn btn-accent" onclick="openCampaignModal()">
+                    <i class="fas fa-plus"></i> <span class="hidden sm:inline">حملة جديدة</span>
+                </button>
+            </div>
+        </header>
+        <div class="p-5 lg:p-8" id="pageContent"></div>
+    </div>
+
+    <!-- مودال حملة -->
+    <div class="modal-bg" id="campaignModal" onclick="if(event.target===this)closeCampaignModal()">
+        <div class="modal-panel">
+            <div class="p-6 border-b flex items-center justify-between" style="border-color:var(--border)">
+                <h3 class="text-base font-black" id="modalTitle">إضافة حملة بحثية جديدة</h3>
+                <button onclick="closeCampaignModal()" class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:var(--card); color:var(--muted);">
+                    <i class="fas fa-times text-sm"></i>
+                </button>
+            </div>
+            <form id="campaignForm" onsubmit="submitCampaign(event)" class="p-6">
+                <input type="hidden" id="fId">
+
+                <!-- صورة الحملة -->
+                <div class="mb-5">
+                    <label class="label">صورة الحملة</label>
+                    <div class="upload-zone" id="uploadZone" onclick="triggerFileInput()">
+                        <div class="upload-placeholder" id="uploadPlaceholder">
+                            <i class="fas fa-cloud-upload-alt block"></i>
+                            <p>اضغط لاختيار صورة الحملة</p>
+                            <span>PNG, JPG, WEBP - حد أقصى 5MB</span>
+                        </div>
+                    </div>
+                    <input type="file" id="fileInput" accept="image/*" class="hidden" onchange="processImage(event)">
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="label">اسم الحملة <span style="color:var(--danger)">*</span></label>
+                        <input type="text" class="field" id="fName" placeholder="أدخل اسم الحملة البحثية" required>
+                    </div>
+                    <div>
+                        <label class="label">الحالة</label>
+                        <select class="field" id="fStatus">
+                            <option value="draft">مسودة</option>
+                            <option value="active">نشطة</option>
+                            <option value="completed">مكتملة</option>
+                            <option value="cancelled">ملغاة</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="label">وصف الحملة</label>
+                    <textarea class="field" id="fDesc" placeholder="وصف مختصر للحملة البحثية وأهدافها"></textarea>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div>
+                        <label class="label">تاريخ البدء</label>
+                        <input type="date" class="field" id="fStart">
+                    </div>
+                    <div>
+                        <label class="label">تاريخ الانتهاء</label>
+                        <input type="date" class="field" id="fEnd">
+                    </div>
+                    <div>
+                        <label class="label">الميزانية (ريال)</label>
+                        <input type="number" class="field" id="fBudget" placeholder="0">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="label">الجهة الممولة</label>
+                        <input type="text" class="field" id="fFunder" placeholder="اسم الجهة الممولة">
+                    </div>
+                    <div>
+                        <label class="label">المجال البحثي</label>
+                        <select class="field" id="fField">
+                            <option value="">اختر المجال</option>
+                            <option value="طبي">طبي</option>
+                            <option value="هندسي">هندسي</option>
+                            <option value="إنساني">إنساني</option>
+                            <option value="علمي">علمي</option>
+                            <option value="تقني">تقني</option>
+                            <option value="اجتماعي">اجتماعي</option>
+                            <option value="تربوي">تربوي</option>
+                            <option value="إداري">إداري</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-6">
+                    <label class="label">الكلمات المفتاحية</label>
+                    <input type="text" class="field" id="fKeywords" placeholder="افصل بين الكلمات بفاصلة: ذكاء اصطناعي، تعلم عميق">
+                </div>
+                <div class="flex items-center gap-3 justify-end">
+                    <button type="button" class="btn btn-ghost" onclick="closeCampaignModal()">إلغاء</button>
+                    <button type="submit" class="btn btn-accent" id="submitBtn">
+                        <i class="fas fa-save"></i> حفظ الحملة
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- مودال تأكيد الحذف -->
+    <div class="modal-bg" id="deleteModal" onclick="if(event.target===this)closeDeleteModal()">
+        <div class="modal-panel" style="max-width:420px;">
+            <div class="p-6 text-center">
+                <div class="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center" style="background:rgba(239,68,68,.12);">
+                    <i class="fas fa-trash-alt text-2xl" style="color:var(--danger)"></i>
+                </div>
+                <h3 class="text-lg font-black mb-2">تأكيد الحذف</h3>
+                <p class="text-sm mb-6" style="color:var(--muted);">هل أنت متأكد من حذف هذه الحملة؟ لا يمكن التراجع عن هذا الإجراء.</p>
+                <div class="flex gap-3 justify-center">
+                    <button class="btn btn-ghost" onclick="closeDeleteModal()">إلغاء</button>
+                    <button class="btn btn-danger" id="confirmDeleteBtn" onclick="confirmDelete()">
+                        <i class="fas fa-trash"></i> حذف
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    /* ================================================================
+       بيانات التطبيق وتخزينها
+    ================================================================ */
+    const STORAGE_KEY = 'bahith_campaigns_data';
+    let campaigns = [];
+    let currentPage = 'dashboard';
+    let detailId = null;
+    let deleteId = null;
+    let tempImageData = null; // تخزين مؤقت لبيانات الصورة أثناء الإضافة
+
+    // تحميل البيانات من التخزين المحلي
+    function loadData() {
+        try {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (stored) {
+                campaigns = JSON.parse(stored);
+            } else {
+                // بيانات افتراضية للعرض
+                campaigns = getDefaultData();
+                saveData();
+            }
+        } catch(e) {
+            campaigns = getDefaultData();
+            saveData();
+        }
+    }
+
+    function saveData() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(campaigns));
+        } catch(e) {
+            // إذا تجاوز حجم البيانات حد التخزين
+            showToast('تحذير: مساحة التخزين المحلية ممتلئة', 'error');
+        }
+    }
+
+    function getDefaultData() {
+        return [
+            {
+                id: genId(),
+                name: 'تأثير الذكاء الاصطناعي على التعليم العالي',
+                description: 'دراسة شاملة حول أثر تقنيات الذكاء الاصطناعي في تطوير مناهج التعليم العالي وتحسين مخرجات التعلم في الجامعات السعودية.',
+                status: 'active',
+                startDate: '2024-09-01',
+                endDate: '2025-06-30',
+                budget: 350000,
+                funder: 'مركز التميز البحثي',
+                field: 'تقني',
+                keywords: 'ذكاء اصطناعي، تعليم عالي، تعلم آلي',
+                image: 'https://picsum.photos/seed/ai-research/800/400.jpg',
+                researches: [
+                    { id: genId(), title: 'مراجعة أدبيات الذكاء الاصطناعي في التعليم', status: 'completed', researcher: 'د. سارة الأحمد' },
+                    { id: genId(), title: 'تحليل بيانات طلاب الجامعات', status: 'active', researcher: 'أ. محمد القحطاني' },
+                    { id: genId(), title: 'نموذج تنبؤ الأداء الأكاديمي', status: 'draft', researcher: 'م. فاطمة العلي' }
+                ],
+                createdAt: '2024-08-15'
+            },
+            {
+                id: genId(),
+                name: 'استدامة الموارد المائية في المناطق الجافة',
+                description: 'مشروع بحثي يهدف إلى تطوير حلول مبتكرة لإدارة الموارد المائية في المناطق الجافة باستخدام تقنيات التحلية والترشيد.',
+                status: 'active',
+                startDate: '2024-03-01',
+                endDate: '2025-12-31',
+                budget: 820000,
+                funder: 'وزارة البيئة والمياه والزراعة',
+                field: 'علمي',
+                keywords: 'موارد مائية، استدامة، تحلية، مناخ جاف',
+                image: 'https://picsum.photos/seed/water-sustain/800/400.jpg',
+                researches: [
+                    { id: genId(), title: 'مسح المصادر المائية الحالية', status: 'completed', researcher: 'د. خالد المطيري' },
+                    { id: genId(), title: 'تقييم تقنيات التحلية', status: 'active', researcher: 'د. نورة الشهري' }
+                ],
+                createdAt: '2024-02-20'
+            },
+            {
+                id: genId(),
+                name: 'الصحة النفسية للشباب في بيئة العمل عن بُعد',
+                description: 'دراسة استطلاعية حول تأثير العمل عن بُعد على الصحة النفسية والاجتماعية للشباب في القطاع الخاص.',
+                status: 'completed',
+                startDate: '2023-06-01',
+                endDate: '2024-05-30',
+                budget: 180000,
+                funder: 'صندوق التنمية البشرية',
+                field: 'اجتماعي',
+                keywords: 'صحة نفسية، عمل عن بعد، شباب',
+                image: 'https://picsum.photos/seed/mental-health/800/400.jpg',
+                researches: [
+                    { id: genId(), title: 'تصميم الاستبيان والعينة', status: 'completed', researcher: 'د. ريم الدوسري' },
+                    { id: genId(), title: 'جمع البيانات وتحليلها', status: 'completed', researcher: 'أ. عبدالله الغامدي' },
+                    { id: genId(), title: 'كتابة التقرير النهائي', status: 'completed', researcher: 'د. ريم الدوسري' }
+                ],
+                createdAt: '2023-05-10'
+            },
+            {
+                id: genId(),
+                name: 'تطوير مواد نانوية للطاقة الشمسية',
+                description: 'بحث تطبيقي لتطوير مواد نانوية جديدة لزيادة كفاءة الخلايا الشمسية وتقليل تكلفة الإنتاج.',
+                status: 'draft',
+                startDate: '2025-01-01',
+                endDate: '2026-12-31',
+                budget: 1200000,
+                funder: 'مدينة الملك عبدالعزيز للعلوم والتقنية',
+                field: 'هندسي',
+                keywords: 'نانو تكنولوجي، طاقة شمسية، مواد متقدمة',
+                image: 'https://picsum.photos/seed/nano-solar/800/400.jpg',
+                researches: [],
+                createdAt: '2024-11-01'
+            },
+            {
+                id: genId(),
+                name: 'تحليل الخطاب الإعلامي في وسائل التواصل',
+                description: 'دراسة تحليلية للخطاب الإعلامي على منصات التواصل الاجتماعي وتأثيره على الرأي العام المحلي.',
+                status: 'active',
+                startDate: '2024-05-15',
+                endDate: '2025-05-15',
+                budget: 95000,
+                funder: 'جامعة الملك سعود',
+                field: 'إنساني',
+                keywords: 'إعلام، تواصل اجتماعي، خطاب، رأي عام',
+                image: '',
+                researches: [
+                    { id: genId(), title: 'جمع العينة التحليلية', status: 'active', researcher: 'د. هند الزهراني' }
+                ],
+                createdAt: '2024-04-20'
+            },
+            {
+                id: genId(),
+                name: 'نمذجة انتشار الأوبئة باستخدام البيانات الضخمة',
+                description: 'مشروع بحثي ل تطوير نماذج رياضية للتنبؤ بانتشار الأوبئة باستخدام تقنيات البيانات الضخمة والتعلم الآلي.',
+                status: 'cancelled',
+                startDate: '2023-10-01',
+                endDate: '2024-09-30',
+                budget: 450000,
+                funder: 'وزارة الصحة',
+                field: 'طبي',
+                keywords: 'أوبئة، بيانات ضخمة، نمذجة رياضية',
+                image: 'https://picsum.photos/seed/epidemic-model/800/400.jpg',
+                researches: [
+                    { id: genId(), title: 'مراجعة النماذج الحالية', status: 'completed', researcher: 'د. ماجد العتيبي' },
+                    { id: genId(), title: 'بناء النموذج المقترح', status: 'cancelled', researcher: 'د. ماجد العتيبي' }
+                ],
+                createdAt: '2023-09-15'
+            }
+        ];
+    }
+
+    /* ================================================================
+       أدوات مساعدة
+    ================================================================ */
+    function genId() {
+        return 'c_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2,6);
+    }
+
+    function showToast(msg, type='success') {
+        const wrap = document.getElementById('toastWrap');
+        const icons = { success:'fa-check-circle', error:'fa-exclamation-circle', info:'fa-info-circle' };
+        const t = document.createElement('div');
+        t.className = `toast toast-${type}`;
+        t.innerHTML = `<i class="fas ${icons[type] || icons.info}"></i> ${msg}`;
+        wrap.appendChild(t);
+        setTimeout(() => t.remove(), 3200);
+    }
+
+    function getStatusLabel(s) {
+        const m = { active:'نشطة', draft:'مسودة', completed:'مكتملة', cancelled:'ملغاة' };
+        return m[s] || s;
+    }
+    function getStatusBadge(s) {
+        return `<span class="badge badge-${s}"><span class="dot"></span>${getStatusLabel(s)}</span>`;
+    }
+    function formatNum(n) {
+        return Number(n||0).toLocaleString('ar-SA');
+    }
+    function formatDate(d) {
+        if(!d) return '—';
+        const dt = new Date(d);
+        return dt.toLocaleDateString('ar-SA', {year:'numeric',month:'short',day:'numeric'});
+    }
+
+    /* ================================================================
+       معالجة الصور - الحل الجذري للمشكلة
+    ================================================================ */
+    function triggerFileInput() {
+        document.getElementById('fileInput').click();
+    }
+
+    // تحويل الصورة إلى Base64 Data URL للتخزين الدائم
+    function processImage(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        // التحقق من حجم الملف (5MB)
+        if (file.size > 5 * 1024 * 1024) {
+            showToast('حجم الصورة يتجاوز 5 ميجابايت', 'error');
+            event.target.value = '';
+            return;
+        }
+
+        // التحقق من نوع الملف
+        if (!file.type.startsWith('image/')) {
+            showToast('الملف المختار ليس صورة', 'error');
+            event.target.value = '';
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            // ضغط الصورة قبل تخزينها لتوفير مساحة localStorage
+            compressImage(e.target.result, function(compressedDataUrl) {
+                tempImageData = compressedDataUrl;
+                updateUploadPreview(compressedDataUrl);
+            });
+        };
+        reader.readAsDataURL(file);
+    }
+
+    // ضغط الصورة وتغيير حجمها
+    function compressImage(dataUrl, callback) {
+        const img = new Image();
+        img.onload = function() {
+            const canvas = document.createElement('canvas');
+            const maxSize = 800; // أقصى عرض أو ارتفاع
+            let w = img.width;
+            let h = img.height;
+
+            if (w > maxSize || h > maxSize) {
+                if (w > h) { h = Math.round(h * maxSize / w); w = maxSize; }
+                else { w = Math.round(w * maxSize / h); h = maxSize; }
+            }
+
+            canvas.width = Math.max(1, w);
+            canvas.height = Math.max(1, h);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            callback(canvas.toDataURL('image/jpeg', 0.7));
+        };
+        img.src = dataUrl;
+    }
+
+    function updateUploadPreview(dataUrl) {
+        const zone = document.getElementById('uploadZone');
+        const placeholder = document.getElementById('uploadPlaceholder');
+        zone.classList.add('has-image');
+        zone.innerHTML = `
+            <img src="${dataUrl}" class="preview" alt="معاينة صورة الحملة">
+            <button type="button" class="remove-btn" onclick="event.stopPropagation(); removeImage()" title="إزالة الصورة">
+                <i class="fas fa-times"></i>
+            </button>
+        `;
+    }
+
+    function removeImage() {
+        tempImageData = null;
+        const zone = document.getElementById('uploadZone');
+        zone.classList.remove('has-image');
+        zone.innerHTML = `
+            <div class="upload-placeholder" id="uploadPlaceholder">
+                <i class="fas fa-cloud-upload-alt block"></i>
+                <p>اضغط لاختيار صورة الحملة</p>
+                <span>PNG, JPG, WEBP - حد أقصى 5MB</span>
+            </div>
+        `;
+        document.getElementById('fileInput').value = '';
+    }
+
+    /* ================================================================
+       إدارة المودال
+    ================================================================ */
+    function openCampaignModal(editId) {
+        const modal = document.getElementById('campaignModal');
+        const form = document.getElementById('campaignForm');
+        form.reset();
+        tempImageData = null;
+        document.getElementById('fileInput').value = '';
+        document.getElementById('fId').value = '';
+
+        // إعادة منطقة الرفع للحالة الابتدائية
+        const zone = document.getElementById('uploadZone');
+        zone.classList.remove('has-image');
+        zone.innerHTML = `
+            <div class="upload-placeholder" id="uploadPlaceholder">
+                <i class="fas fa-cloud-upload-alt block"></i>
+                <p>اضغط لاختيار صورة الحملة</p>
+                <span>PNG, JPG, WEBP - حد أقصى 5MB</span>
+            </div>
+        `;
+
+        if (editId) {
+            const c = campaigns.find(x => x.id === editId);
+            if (c) {
+                document.getElementById('modalTitle').textContent = 'تعديل الحملة البحثية';
+                document.getElementById('fId').value = c.id;
+                document.getElementById('fName').value = c.name;
+                document.getElementById('fStatus').value = c.status;
+                document.getElementById('fDesc').value = c.description || '';
+                document.getElementById('fStart').value = c.startDate || '';
+                document.getElementById('fEnd').value = c.endDate || '';
+                document.getElementById('fBudget').value = c.budget || '';
+                document.getElementById('fFunder').value = c.funder || '';
+                document.getElementById('fField').value = c.field || '';
+                document.getElementById('fKeywords').value = c.keywords || '';
+
+                // عرض الصورة الحالية إن وجدت
+                if (c.image) {
+                    tempImageData = c.image;
+                    updateUploadPreview(c.image);
+                }
+            }
+        } else {
+            document.getElementById('modalTitle').textContent = 'إضافة حملة بحثية جديدة';
+        }
+
+        modal.classList.add('show');
+    }
+
+    function closeCampaignModal() {
+        document.getElementById('campaignModal').classList.remove('show');
+        tempImageData = null;
+    }
+
+    function submitCampaign(e) {
+        e.preventDefault();
+        const id = document.getElementById('fId').value;
+        const name = document.getElementById('fName').value.trim();
+        const status = document.getElementById('fStatus').value;
+        const desc = document.getElementById('fDesc').value.trim();
+        const startDate = document.getElementById('fStart').value;
+        const endDate = document.getElementById('fEnd').value;
+        const budget = parseInt(document.getElementById('fBudget').value) || 0;
+        const funder = document.getElementById('fFunder').value.trim();
+        const field = document.getElementById('fField').value;
+        const keywords = document.getElementById('fKeywords').value.trim();
+
+        if (!name) {
+            showToast('يرجى إدخال اسم الحملة', 'error');
+            return;
+        }
+
+        if (id) {
+            // تعديل حملة موجودة
+            const idx = campaigns.findIndex(x => x.id === id);
+            if (idx > -1) {
+                campaigns[idx] = {
+                    ...campaigns[idx],
+                    name, status, description: desc,
+                    startDate, endDate, budget, funder, field, keywords,
+                    image: tempImageData !== null ? tempImageData : campaigns[idx].image
+                };
+                showToast('تم تحديث الحملة بنجاح');
+            }
+        } else {
+            // إضافة حملة جديدة
+            const newCampaign = {
+                id: genId(),
+                name, status, description: desc,
+                startDate, endDate, budget, funder, field, keywords,
+                image: tempImageData || '',
+                researches: [],
+                createdAt: new Date().toISOString().split('T')[0]
+            };
+            campaigns.unshift(newCampaign);
+            showToast('تمت إضافة الحملة بنجاح');
+        }
+
+        saveData();
+        closeCampaignModal();
+        renderCurrentPage();
+    }
+
+    /* ================================================================
+       حذف حملة
+    ================================================================ */
+    function openDeleteModal(id) {
+        deleteId = id;
+        document.getElementById('deleteModal').classList.add('show');
+    }
+    function closeDeleteModal() {
+        deleteId = null;
+        document.getElementById('deleteModal').classList.remove('show');
+    }
+    function confirmDelete() {
+        if (deleteId) {
+            campaigns = campaigns.filter(x => x.id !== deleteId);
+            saveData();
+            showToast('تم حذف الحملة', 'info');
+            closeDeleteModal();
+            if (currentPage === 'detail') {
+                goPage('campaigns');
+            } else {
+                renderCurrentPage();
+            }
+        }
+    }
+
+    /* ================================================================
+       التنقل بين الصفحات
+    ================================================================ */
+    function goPage(page, param) {
+        currentPage = page;
+        detailId = param || null;
+
+        // تحديث الشريط الجانبي
+        document.querySelectorAll('.nav-item').forEach(el => {
+            el.classList.toggle('active', el.dataset.page === page);
+        });
+
+        closeSidebar();
+        renderCurrentPage();
+    }
+
+    function renderCurrentPage() {
+        const content = document.getElementById('pageContent');
+        const titles = {
+            dashboard: ['لوحة التحكم', 'نظرة عامة على النظام'],
+            campaigns: ['الحملات البحثية', 'إدارة ومتابعة جميع الحملات'],
+            researches: ['الأبحاث', 'إدارة الأبحاث المرتبطة بالحملات'],
+            team: ['فريق الباحثين', 'إدارة أعضاء الفريق البحثي'],
+            settings: ['الإعدادات', 'إعدادات النظام والتخصيص'],
+            detail: ['تفاصيل الحملة', '']
+        };
+
+        const [t, s] = titles[currentPage] || ['', ''];
+        document.getElementById('headerTitle').textContent = t;
+        document.getElementById('headerSub').textContent = currentPage === 'detail' && detailId ?
+            (campaigns.find(x=>x.id===detailId)?.name || s) : s;
+
+        switch(currentPage) {
+            case 'dashboard': renderDashboard(content); break;
+            case 'campaigns': renderCampaigns(content); break;
+            case 'researches': renderResearches(content); break;
+            case 'detail': renderDetail(content); break;
+            case 'team': renderTeam(content); break;
+            case 'settings': renderSettings(content); break;
+            default: renderDashboard(content);
+        }
+    }
+
+    /* ================================================================
+       لوحة التحكم
+    ================================================================ */
+    function renderDashboard(el) {
+        const total = campaigns.length;
+        const active = campaigns.filter(c=>c.status==='active').length;
+        const completed = campaigns.filter(c=>c.status==='completed').length;
+        const totalBudget = campaigns.reduce((s,c)=>s+(c.budget||0),0);
+        const totalResearches = campaigns.reduce((s,c)=>s+(c.researches?.length||0),0);
+
+        const recentCampaigns = [...campaigns].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5);
+
+        el.innerHTML = `
+            <!-- إحصائيات -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                <div class="stat-box s-accent fade-up">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:var(--accent-dim); color:var(--accent);">
+                            <i class="fas fa-bullhorn"></i>
+                        </div>
+                        <div class="glow-dot"></div>
+                    </div>
+                    <div class="text-2xl font-black" style="color:var(--accent);">${total}</div>
+                    <div class="text-xs" style="color:var(--muted);">إجمالي الحملات</div>
+                </div>
+                <div class="stat-box s-gold fade-up stagger-1">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:var(--gold-dim); color:var(--gold);">
+                            <i class="fas fa-bolt"></i>
+                        </div>
+                    </div>
+                    <div class="text-2xl font-black" style="color:var(--gold);">${active}</div>
+                    <div class="text-xs" style="color:var(--muted);">حملات نشطة</div>
+                </div>
+                <div class="stat-box s-info fade-up stagger-2">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(59,130,246,.12); color:var(--info);">
+                            <i class="fas fa-microscope"></i>
+                        </div>
+                    </div>
+                    <div class="text-2xl font-black" style="color:var(--info);">${totalResearches}</div>
+                    <div class="text-xs" style="color:var(--muted);">الأبحاث</div>
+                </div>
+                <div class="stat-box s-accent fade-up stagger-3">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:var(--accent-dim); color:var(--accent);">
+                            <i class="fas fa-coins"></i>
+                        </div>
+                    </div>
+                    <div class="text-2xl font-black" style="color:var(--accent);">${formatNum(totalBudget)}</div>
+                    <div class="text-xs" style="color:var(--muted);">إجمالي الميزانيات (ر.س)</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- آخر الحملات -->
+                <div class="lg:col-span-2 fade-up stagger-2">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-sm font-black">آخر الحملات</h3>
+                        <button class="btn btn-sm btn-ghost" onclick="goPage('campaigns')">عرض الكل <i class="fas fa-arrow-left text-[10px]"></i></button>
+                    </div>
+                    <div class="rounded-2xl overflow-hidden" style="background:var(--card); border:1px solid var(--border);">
+                        <table class="tbl">
+                            <thead>
+                                <tr><th>الحملة</th><th>الحالة</th><th>المجال</th><th>الميزانية</th></tr>
+                            </thead>
+                            <tbody>
+                                ${recentCampaigns.map(c => `
+                                    <tr onclick="goPage('detail','${c.id}')" style="cursor:pointer">
+                                        <td class="font-bold">${c.name.length > 40 ? c.name.slice(0,40)+'...' : c.name}</td>
+                                        <td>${getStatusBadge(c.status)}</td>
+                                        <td style="color:var(--muted)">${c.field || '—'}</td>
+                                        <td style="color:var(--muted)">${c.budget ? formatNum(c.budget) : '—'}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- توزيع الحالات -->
+                <div class="fade-up stagger-3">
+                    <h3 class="text-sm font-black mb-4">توزيع الحالات</h3>
+                    <div class="space-y-3" style="background:var(--card); border:1px solid var(--border); border-radius:16px; padding:20px;">
+                        ${[
+                            {key:'active', label:'نشطة', color:'var(--accent)', count:active},
+                            {key:'draft', label:'مسودة', color:'var(--gold)', count:campaigns.filter(c=>c.status==='draft').length},
+                            {key:'completed', label:'مكتملة', color:'var(--info)', count:completed},
+                            {key:'cancelled', label:'ملغاة', color:'var(--danger)', count:campaigns.filter(c=>c.status==='cancelled').length}
+                        ].map(s => {
+                            const pct = total > 0 ? Math.round(s.count/total*100) : 0;
+                            return `
+                                <div>
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="text-xs font-bold" style="color:${s.color}">${s.label}</span>
+                                        <span class="text-xs" style="color:var(--muted)">${s.count} (${pct}%)</span>
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" style="width:${pct}%; background:${s.color}"></div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    <div class="mt-4" style="background:var(--card); border:1px solid var(--border); border-radius:16px; padding:20px;">
+                        <h4 class="text-xs font-black mb-3">الحملات حسب المجال</h4>
+                        <div class="space-y-2">
+                            ${getFieldStats().map(f => `
+                                <div class="flex items-center justify-between text-xs">
+                                    <span style="color:var(--fg2)">${f.field || 'غير محدد'}</span>
+                                    <span class="font-bold" style="color:var(--accent)">${f.count}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function getFieldStats() {
+        const map = {};
+        campaigns.forEach(c => {
+            const f = c.field || 'غير محدد';
+            map[f] = (map[f]||0) + 1;
+        });
+        return Object.entries(map).map(([field,count])=>({field,count})).sort((a,b)=>b.count-a.count);
+    }
+
+    /* ================================================================
+       صفحة الحملات
+    ================================================================ */
+    function renderCampaigns(el) {
+        el.innerHTML = `
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+                <div class="search-box w-full sm:w-80">
+                    <i class="fas fa-search"></i>
+                    <input type="text" class="field" placeholder="البحث في الحملات..." id="searchInput" oninput="filterCampaigns()">
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button class="btn btn-sm filter-btn active-filter" data-filter="all" onclick="setFilter('all')">الكل (${campaigns.length})</button>
+                    <button class="btn btn-sm btn-ghost filter-btn" data-filter="active" onclick="setFilter('active')">نشطة (${campaigns.filter(c=>c.status==='active').length})</button>
+                    <button class="btn btn-sm btn-ghost filter-btn" data-filter="draft" onclick="setFilter('draft')">مسودة (${campaigns.filter(c=>c.status==='draft').length})</button>
+                    <button class="btn btn-sm btn-ghost filter-btn" data-filter="completed" onclick="setFilter('completed')">مكتملة (${campaigns.filter(c=>c.status==='completed').length})</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5" id="campaignsGrid"></div>
+        `;
+        filterCampaigns();
+    }
+
+    let currentFilter = 'all';
+    function setFilter(f) {
+        currentFilter = f;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+            b.classList.toggle('active-filter', b.dataset.filter === f);
+            if (b.dataset.filter === f) {
+                b.style.background = 'var(--accent-dim)';
+                b.style.color = 'var(--accent)';
+                b.style.borderColor = 'var(--accent)';
+            } else {
+                b.style.background = 'transparent';
+                b.style.color = 'var(--muted)';
+                b.style.borderColor = 'var(--border)';
+            }
+        });
+        filterCampaigns();
+    }
+
+    function filterCampaigns() {
+        const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
+        let filtered = campaigns;
+        if (currentFilter !== 'all') {
+            filtered = filtered.filter(c => c.status === currentFilter);
+        }
+        if (q) {
+            filtered = filtered.filter(c =>
+                c.name.toLowerCase().includes(q) ||
+                (c.description||'').toLowerCase().includes(q) ||
+                (c.field||'').toLowerCase().includes(q) ||
+                (c.funder||'').toLowerCase().includes(q) ||
+                (c.keywords||'').toLowerCase().includes(q)
+            );
+        }
+
+        const grid = document.getElementById('campaignsGrid');
+        if (!grid) return;
+
+        if (filtered.length === 0) {
+            grid.innerHTML = `
+                <div class="col-span-full text-center py-16">
+                    <i class="fas fa-folder-open text-5xl mb-4" style="color:var(--border2)"></i>
+                    <p class="text-sm" style="color:var(--muted)">لا توجد حملات مطابقة للبحث</p>
+                </div>
+            `;
+            return;
+        }
+
+        grid.innerHTML = filtered.map((c, i) => `
+            <div class="campaign-card fade-up" style="animation-delay:${i*0.05}s" onclick="goPage('detail','${c.id}')">
+                <div class="card-img-wrap">
+                    ${c.image
+                        ? `<img src="${c.image}" alt="${c.name}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=card-img-placeholder><i class=fas\\ fa-image></i></div>'">`
+                        : `<div class="card-img-placeholder"><i class="fas fa-image text-5xl"></i></div>`
+                    }
+                    <div class="absolute top-3 right-3 z-10">${getStatusBadge(c.status)}</div>
+                    <div class="card-overlay">
+                        <div class="flex gap-2">
+                            <button class="btn btn-sm btn-accent" onclick="event.stopPropagation(); openCampaignModal('${c.id}')">
+                                <i class="fas fa-edit"></i> تعديل
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="event.stopPropagation(); openDeleteModal('${c.id}')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-4">
+                    <h4 class="font-black text-sm mb-2 leading-relaxed" style="color:var(--fg)">${c.name}</h4>
+                    <p class="text-xs leading-relaxed mb-3" style="color:var(--muted); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">
+                        ${c.description || 'لا يوجد وصف'}
+                    </p>
+                    <div class="flex items-center justify-between text-[11px]" style="color:var(--muted)">
+                        <div class="flex items-center gap-1">
+                            <i class="fas fa-tag"></i> ${c.field || '—'}
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <i class="fas fa-microscope"></i> ${(c.researches||[]).length} بحث
+                        </div>
+                        ${c.budget ? `<div class="flex items-center gap-1"><i class="fas fa-coins"></i> ${formatNum(c.budget)}</div>` : ''}
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    /* ================================================================
+       صفحة تفاصيل حملة
+    ================================================================ */
+    function renderDetail(el) {
+        const c = campaigns.find(x => x.id === detailId);
+        if (!c) {
+            el.innerHTML = `<div class="text-center py-20"><p style="color:var(--muted)">الحملة غير موجودة</p><button class="btn btn-accent mt-4" onclick="goPage('campaigns')">العودة للحملات</button></div>`;
+            return;
+        }
+
+        document.getElementById('headerSub').textContent = c.name;
+
+        const activeR = (c.researches||[]).filter(r=>r.status==='active').length;
+        const completedR = (c.researches||[]).filter(r=>r.status==='completed').length;
+        const pct = (c.researches||[]).length > 0 ? Math.round(completedR / c.researches.length * 100) : 0;
+
+        el.innerHTML = `
+            <div class="fade-up">
+                <!-- أزرار الإجراءات -->
+                <div class="flex items-center gap-2 mb-4">
+                    <button class="btn btn-sm btn-ghost" onclick="goPage('campaigns')">
+                        <i class="fas fa-arrow-right"></i> العودة
+                    </button>
+                    <div class="flex-1"></div>
+                    <button class="btn btn-sm btn-outline" onclick="openCampaignModal('${c.id}')">
+                        <i class="fas fa-edit"></i> تعديل
+                    </button>
+                    <button class="btn btn-sm btn-danger" onclick="openDeleteModal('${c.id}')">
+                        <i class="fas fa-trash"></i> حذف
+                    </button>
+                </div>
+
+                <!-- صورة الحملة -->
+                <div class="detail-banner mb-6">
+                    ${c.image
+                        ? `<img src="${c.image}" alt="${c.name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+                           <div class="detail-banner" style="display:none; align-items:center; justify-content:center; color:var(--border2)"><i class="fas fa-image text-6xl"></i></div>`
+                        : `<div style="display:flex; align-items:center; justify-content:center; color:var(--border2); height:100%"><i class="fas fa-image text-6xl"></i></div>`
+                    }
+                    <div class="banner-overlay"></div>
+                    <div class="absolute bottom-0 right-0 left-0 p-6" style="z-index:2">
+                        <div class="mb-2">${getStatusBadge(c.status)}</div>
+                        <h2 class="text-xl lg:text-2xl font-black leading-relaxed">${c.name}</h2>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- المعلومات الرئيسية -->
+                    <div class="lg:col-span-2 space-y-5">
+                        <!-- الوصف -->
+                        <div class="rounded-2xl p-5" style="background:var(--card); border:1px solid var(--border);">
+                            <h3 class="text-sm font-black mb-3 flex items-center gap-2">
+                                <i class="fas fa-align-right" style="color:var(--accent)"></i> وصف الحملة
+                            </h3>
+                            <p class="text-sm leading-loose" style="color:var(--fg2)">${c.description || 'لا يوجد وصف متاح لهذه الحملة.'}</p>
+                        </div>
+
+                        <!-- الكلمات المفتاحية -->
+                        ${c.keywords ? `
+                        <div class="rounded-2xl p-5" style="background:var(--card); border:1px solid var(--border);">
+                            <h3 class="text-sm font-black mb-3 flex items-center gap-2">
+                                <i class="fas fa-tags" style="color:var(--gold)"></i> الكلمات المفتاحية
+                            </h3>
+                            <div class="flex flex-wrap gap-2">
+                                ${c.keywords.split('،').map(k => `<span class="text-xs px-3 py-1 rounded-full font-bold" style="background:var(--accent-dim); color:var(--accent)">${k.trim()}</span>`).join('')}
+                            </div>
+                        </div>
+                        ` : ''}
+
+                        <!-- الأبحاث المرتبطة -->
+                        <div class="rounded-2xl p-5" style="background:var(--card); border:1px solid var(--border);">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-sm font-black flex items-center gap-2">
+                                    <i class="fas fa-microscope" style="color:var(--info)"></i> الأبحاث المرتبطة
+                                </h3>
+                                <button class="btn btn-sm btn-outline" onclick="addResearch('${c.id}')">
+                                    <i class="fas fa-plus"></i> إضافة بحث
+                                </button>
+                            </div>
+                            ${(c.researches||[]).length === 0 ? `
+                                <div class="text-center py-8">
+                                    <i class="fas fa-flask text-3xl mb-3" style="color:var(--border2)"></i>
+                                    <p class="text-xs" style="color:var(--muted)">لا توجد أبحاث مرتبطة بعد</p>
+                                </div>
+                            ` : `
+                                <div class="space-y-3">
+                                    ${(c.researches||[]).map(r => `
+                                        <div class="flex items-center justify-between p-3 rounded-xl" style="background:var(--bg2); border:1px solid var(--border);">
+                                            <div class="flex-1">
+                                                <div class="text-sm font-bold mb-1">${r.title}</div>
+                                                <div class="text-[11px]" style="color:var(--muted)"><i class="fas fa-user ml-1"></i>${r.researcher || '—'}</div>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                ${getStatusBadge(r.status)}
+                                                <button class="w-7 h-7 rounded-lg flex items-center justify-center" style="background:var(--card); color:var(--muted); border:1px solid var(--border); cursor:pointer;" onclick="removeResearch('${c.id}','${r.id}')" title="حذف البحث">
+                                                    <i class="fas fa-times text-[10px]"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            `}
+                        </div>
+                    </div>
+
+                    <!-- الشريط الجانبي للمعلومات -->
+                    <div class="space-y-5">
+                        <!-- تقدم الحملة -->
+                        <div class="rounded-2xl p-5" style="background:var(--card); border:1px solid var(--border);">
+                            <h3 class="text-sm font-black mb-4 flex items-center gap-2">
+                                <i class="fas fa-tasks" style="color:var(--accent)"></i> تقدم الأبحاث
+                            </h3>
+                            <div class="text-center mb-3">
+                                <span class="text-3xl font-black" style="color:var(--accent)">${pct}%</span>
+                            </div>
+                            <div class="progress-bar mb-3">
+                                <div class="progress-fill" style="width:${pct}%; background:var(--accent)"></div>
+                            </div>
+                            <div class="flex justify-between text-[11px]" style="color:var(--muted)">
+                                <span>${completedR} مكتمل</span>
+                                <span>${activeR} نشط</span>
+                                <span>${(c.researches||[]).length} إجمالي</span>
+                            </div>
+                        </div>
+
+                        <!-- معلومات تفصيلية -->
+                        <div class="rounded-2xl p-5" style="background:var(--card); border:1px solid var(--border);">
+                            <h3 class="text-sm font-black mb-4 flex items-center gap-2">
+                                <i class="fas fa-info-circle" style="color:var(--info)"></i> معلومات الحملة
+                            </h3>
+                            <div class="space-y-3">
+                                ${[
+                                    ['المجال', c.field || '—', 'fa-tag'],
+                                    ['الجهة الممولة', c.funder || '—', 'fa-building'],
+                                    ['الميزانية', c.budget ? formatNum(c.budget)+' ر.س' : '—', 'fa-coins'],
+                                    ['تاريخ البدء', formatDate(c.startDate), 'fa-calendar-plus'],
+                                    ['تاريخ الانتهاء', formatDate(c.endDate), 'fa-calendar-check'],
+                                    ['تاريخ الإنشاء', formatDate(c.createdAt), 'fa-clock']
+                                ].map(([label,val,icon]) => `
+                                    <div class="flex items-start gap-3">
+                                        <i class="fas ${icon} mt-1 text-[11px]" style="color:var(--muted); width:16px; text-align:center;"></i>
+                                        <div>
+                                            <div class="text-[10px] font-bold" style="color:var(--muted)">${label}</div>
+                                            <div class="text-xs font-bold" style="color:var(--fg2)">${val}</div>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    /* ================================================================
+       إضافة/حذف بحث من حملة
+    ================================================================ */
+    function addResearch(campaignId) {
+        const c = campaigns.find(x => x.id === campaignId);
+        if (!c) return;
+
+        // إنشاء نموذج مبسط داخل الـ DOM
+        const el = document.getElementById('pageContent');
+        const existing = document.getElementById('addResearchInline');
+        if (existing) { existing.remove(); return; }
+
+        const form = document.createElement('div');
+        form.id = 'addResearchInline';
+        form.className = 'mt-4 p-4 rounded-xl fade-up';
+        form.style.cssText = 'background:var(--bg); border:1px solid var(--accent);';
+        form.innerHTML = `
+            <h4 class="text-xs font-black mb-3" style="color:var(--accent)">إضافة بحث جديد</h4>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+                <input type="text" class="field" id="rTitle" placeholder="عنوان البحث">
+                <input type="text" class="field" id="rResearcher" placeholder="اسم الباحث">
+                <select class="field" id="rStatus">
+                    <option value="draft">مسودة</option>
+                    <option value="active">نشط</option>
+                    <option value="completed">مكتمل</option>
+                </select>
+            </div>
+            <div class="flex gap-2">
+                <button class="btn btn-sm btn-accent" onclick="saveResearch('${campaignId}')"><i class="fas fa-save"></i> حفظ</button>
+                <button class="btn btn-sm btn-ghost" onclick="document.getElementById('addResearchInline').remove()">إلغاء</button>
+            </div>
+        `;
+
+        // إدراج بعد قسم الأبحاث
+        const researchSection = el.querySelector('.fa-microscope')?.closest('.rounded-2xl');
+        if (researchSection) {
+            researchSection.appendChild(form);
+            document.getElementById('rTitle').focus();
+        }
+    }
+
+    function saveResearch(campaignId) {
+        const title = document.getElementById('rTitle').value.trim();
+        const researcher = document.getElementById('rResearcher').value.trim();
+        const status = document.getElementById('rStatus').value;
+
+        if (!title) {
+            showToast('يرجى إدخال عنوان البحث', 'error');
+            return;
+        }
+
+        const c = campaigns.find(x => x.id === campaignId);
+        if (!c) return;
+        if (!c.researches) c.researches = [];
+
+        c.researches.push({
+            id: genId(),
+            title,
+            researcher,
+            status
+        });
+
+        saveData();
+        showToast('تمت إضافة البحث بنجاح');
+        renderCurrentPage();
+    }
+
+    function removeResearch(campaignId, researchId) {
+        const c = campaigns.find(x => x.id === campaignId);
+        if (!c) return;
+        c.researches = (c.researches||[]).filter(r => r.id !== researchId);
+        saveData();
+        showToast('تم حذف البحث', 'info');
+        renderCurrentPage();
+    }
+
+    /* ================================================================
+       صفحة الأبحاث
+    ================================================================ */
+    function renderResearches(el) {
+        const allResearches = [];
+        campaigns.forEach(c => {
+            (c.researches||[]).forEach(r => {
+                allResearches.push({ ...r, campaignName: c.name, campaignId: c.id });
+            });
+        });
+
+        el.innerHTML = `
+            <div class="flex items-center justify-between mb-6">
+                <div class="search-box w-80">
+                    <i class="fas fa-search"></i>
+                    <input type="text" class="field" placeholder="البحث في الأبحاث..." id="researchSearch" oninput="filterResearchesView()">
+                </div>
+                <div class="text-xs" style="color:var(--muted)">إجمالي: ${allResearches.length} بحث</div>
+            </div>
+            <div class="rounded-2xl overflow-hidden" style="background:var(--card); border:1px solid var(--border);">
+                ${allResearches.length === 0 ? `
+                    <div class="text-center py-16">
+                        <i class="fas fa-flask text-5xl mb-4" style="color:var(--border2)"></i>
+                        <p class="text-sm" style="color:var(--muted)">لا توجد أبحاث مسجلة بعد</p>
+                    </div>
+                ` : `
+                    <div class="overflow-x-auto">
+                        <table class="tbl" id="researchTable">
+                            <thead>
+                                <tr><th>البحث</th><th>الباحث</th><th>الحملة</th><th>الحالة</th><th>إجراء</th></tr>
+                            </thead>
+                            <tbody>
+                                ${allResearches.map(r => `
+                                    <tr>
+                                        <td class="font-bold">${r.title}</td>
+                                        <td style="color:var(--muted)">${r.researcher || '—'}</td>
+                                        <td>
+                                            <span class="cursor-pointer hover:underline" style="color:var(--accent)" onclick="goPage('detail','${r.campaignId}')">${r.campaignName.length > 35 ? r.campaignName.slice(0,35)+'...' : r.campaignName}</span>
+                                        </td>
+                                        <td>${getStatusBadge(r.status)}</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-ghost" onclick="goPage('detail','${r.campaignId}')">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `}
+            </div>
+        `;
+    }
+
+    /* ================================================================
+       صفحة الفريق
+    ================================================================ */
+    function renderTeam(el) {
+        // استخراج الباحثين من البيانات
+        const researchersSet = {};
+        campaigns.forEach(c => {
+            (c.researches||[]).forEach(r => {
+                if (r.researcher) {
+                    if (!researchersSet[r.researcher]) {
+                        researchersSet[r.researcher] = { name: r.researcher, count: 0, campaigns: new Set() };
+                    }
+                    researchersSet[r.researcher].count++;
+                    researchersSet[r.researcher].campaigns.add(c.name);
+                }
+            });
+        });
+        const researchers = Object.values(researchersSet);
+
+        el.innerHTML = `
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                ${researchers.length === 0 ? `
+                    <div class="col-span-full text-center py-16">
+                        <i class="fas fa-user-graduate text-5xl mb-4" style="color:var(--border2)"></i>
+                        <p class="text-sm" style="color:var(--muted)">لم يتم تسجيل باحثين بعد</p>
+                    </div>
+                ` : researchers.map((r, i) => `
+                    <div class="rounded-2xl p-5 fade-up" style="background:var(--card); border:1px solid var(--border); animation-delay:${i*0.05}s">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-12 h-12 rounded-full flex items-center justify-center font-black text-sm" style="background:var(--accent-dim); color:var(--accent);">
+                                ${r.name.split(' ').map(w=>w[0]).slice(0,2).join('')}
+                            </div>
+                            <div>
+                                <div class="text-sm font-black">${r.name}</div>
+                                <div class="text-[11px]" style="color:var(--muted)">${r.count} بحث</div>
+                            </div>
+                        </div>
+                        <div class="text-[11px]" style="color:var(--muted)">
+                            الحملات: ${[...r.campaigns].slice(0,2).join('، ')}${r.campaigns.size > 2 ? ' +' + (r.campaigns.size-2) : ''}
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    }
+
+    /* ================================================================
+       صفحة الإعدادات
+    ================================================================ */
+    function renderSettings(el) {
+        el.innerHTML = `
+            <div class="max-w-2xl space-y-5">
+                <div class="rounded-2xl p-6" style="background:var(--card); border:1px solid var(--border);">
+                    <h3 class="text-sm font-black mb-4 flex items-center gap-2">
+                        <i class="fas fa-database" style="color:var(--accent)"></i> إدارة البيانات
+                    </h3>
+                    <p class="text-xs mb-4" style="color:var(--muted)">البيانات مخزنة محلياً في المتصفح. يمكنك تصديرها أو استيرادها أو إعادة تعيينها.</p>
+                    <div class="flex gap-3 flex-wrap">
+                        <button class="btn btn-sm btn-outline" onclick="exportData()">
+                            <i class="fas fa-download"></i> تصدير البيانات
+                        </button>
+                        <label class="btn btn-sm btn-outline" style="cursor:pointer">
+                            <i class="fas fa-upload"></i> استيراد البيانات
+                            <input type="file" accept=".json" class="hidden" onchange="importData(event)">
+                        </label>
+                        <button class="btn btn-sm btn-danger" onclick="resetData()">
+                            <i class="fas fa-redo"></i> إعادة تعيين
+                        </button>
+                    </div>
+                </div>
+
+                <div class="rounded-2xl p-6" style="background:var(--card); border:1px solid var(--border);">
+                    <h3 class="text-sm font-black mb-4 flex items-center gap-2">
+                        <i class="fas fa-info-circle" style="color:var(--info)"></i> حول النظام
+                    </h3>
+                    <div class="space-y-2 text-xs" style="color:var(--muted)">
+                        <div class="flex justify-between"><span>الإصدار</span><span class="font-bold" style="color:var(--fg2)">1.0.0</span></div>
+                        <div class="flex justify-between"><span>عدد الحملات</span><span class="font-bold" style="color:var(--fg2)">${campaigns.length}</span></div>
+                        <div class="flex justify-between"><span>عدد الأبحاث</span><span class="font-bold" style="color:var(--fg2)">${campaigns.reduce((s,c)=>s+(c.researches||[]).length,0)}</span></div>
+                        <div class="flex justify-between"><span>مساحة التخزين</span><span class="font-bold" style="color:var(--fg2)">${(new Blob([localStorage.getItem(STORAGE_KEY)||'']).size / 1024).toFixed(1)} KB</span></div>
+                    </div>
+                </div>
+
+                <div class="rounded-2xl p-6" style="background:var(--card); border:1px solid var(--border);">
+                    <h3 class="text-sm font-black mb-4 flex items-center gap-2">
+                        <i class="fas fa-paint-brush" style="color:var(--gold)"></i> المظهر
+                    </h3>
+                    <p class="text-xs mb-3" style="color:var(--muted)">النظام يعمل بالوضع الداكن افتراضياً.</p>
+                    <div class="flex gap-3">
+                        <div class="w-10 h-10 rounded-xl border-2 cursor-pointer" style="background:var(--bg); border-color:var(--accent);" title="داكن"></div>
+                        <div class="w-10 h-10 rounded-xl border-2 cursor-pointer opacity-30" style="background:#f1f5f9; border-color:var(--border);" title="فاتح (قريباً)"></div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function exportData() {
+        const blob = new Blob([JSON.stringify(campaigns, null, 2)], {type:'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'bahith_backup_' + new Date().toISOString().split('T')[0] + '.json';
+        a.click(); URL.revokeObjectURL(url);
+        showToast('تم تصدير البيانات بنجاح');
+    }
+
+    function importData(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+            try {
+                const data = JSON.parse(ev.target.result);
+                if (Array.isArray(data)) {
+                    campaigns = data;
+                    saveData();
+                    showToast('تم استيراد البيانات بنجاح');
+                    renderCurrentPage();
+                } else {
+                    showToast('صيغة الملف غير صحيحة', 'error');
+                }
+            } catch(err) {
+                showToast('خطأ في قراءة الملف', 'error');
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    function resetData() {
+        localStorage.removeItem(STORAGE_KEY);
+        campaigns = getDefaultData();
+        saveData();
+        showToast('تم إعادة تعيين البيانات', 'info');
+        goPage('dashboard');
+    }
+
+    /* ================================================================
+       الشريط الجانبي - فتح/إغلاق (للموبايل)
+    ================================================================ */
+    function openSidebar() {
+        document.getElementById('sidebar').classList.add('open');
+        document.getElementById('sidebarOverlay').classList.add('show');
+    }
+    function closeSidebar() {
+        document.getElementById('sidebar').classList.remove('open');
+        document.getElementById('sidebarOverlay').classList.remove('show');
+    }
+    function toggleSidebar() {
+        const sb = document.getElementById('sidebar');
+        if (sb.classList.contains('open')) closeSidebar();
+        else openSidebar();
+    }
+
+    /* ================================================================
+       التهيئة
+    ================================================================ */
+    function init() {
+        loadData();
+        setFilter('all');
+        goPage('dashboard');
+
+        // اختصار لوحة المفاتيح: Escape لإغلاق المودالات
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                closeCampaignModal();
+                closeDeleteModal();
+            }
+        });
+    }
+
+    // بدء التطبيق
+    init();
+    </script>
+</body>
+</html>
